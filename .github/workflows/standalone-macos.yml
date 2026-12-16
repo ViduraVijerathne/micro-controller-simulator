@@ -3,7 +3,7 @@ name: Apple Silicon standalone macOS
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/standalone-macos.yml']
+    paths: ['.github/workflows/standalone-macos.yml', 'Dockerfile.standalone']
   workflow_dispatch:
 
 permissions:

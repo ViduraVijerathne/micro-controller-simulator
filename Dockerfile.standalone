@@ -424,6 +424,8 @@ CMD ["/app/entrypoint.sh"]
 
 # Build once while connected. The offline runtime uses the bundled cores.
 FROM runtime AS offline
+ARG TARGETARCH
+COPY desktop/standalone/prepare-arduino-index.py /opt/wellassa/prepare-arduino-index.py
 RUN set -eux; \
     arduino-cli config init --overwrite; \
     arduino-cli config add board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json; \
@@ -432,6 +434,9 @@ RUN set -eux; \
     arduino-cli core install rp2040:rp2040; \
     arduino-cli config add board_manager.additional_urls http://drazzy.com/package_drazzy.com_index.json; \
     cp /opt/arduino15-seed/package_drazzy.com_index.json /root/.arduino15/; \
+    if [ "$TARGETARCH" = arm64 ]; then \
+        python /opt/wellassa/prepare-arduino-index.py /root/.arduino15/package_drazzy.com_index.json; \
+    fi; \
     arduino-cli core install ATTinyCore:avr@1.4.1
 ENV WELLASSA_OFFLINE=1 VELXIO_NEWS=off IDF_COMPONENT_MANAGER=0
 
