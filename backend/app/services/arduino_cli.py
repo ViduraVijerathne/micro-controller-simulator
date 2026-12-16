@@ -429,8 +429,10 @@ class ArduinoCLIService:
         # Cached `core list` output; see _is_core_installed. Invalidated
         # wherever a core is installed so a fresh install is seen immediately.
         self._installed_cores: str | None = None
-        self._ensure_board_urls()
-        self._ensure_core_installed()
+        self.offline = os.environ.get("WELLASSA_OFFLINE") == "1"
+        if not self.offline:
+            self._ensure_board_urls()
+            self._ensure_core_installed()
 
     def _all_core_urls(self) -> dict[str, str]:
         """Built-in cores plus whatever an overlay registered."""
@@ -574,6 +576,14 @@ class ArduinoCLIService:
 
         if self._is_core_installed(core_id):
             return {"needed": False, "installed": True, "core_id": core_id, "log": ""}
+
+        if self.offline:
+            return {
+                "needed": True,
+                "installed": False,
+                "core_id": core_id,
+                "log": f"Board core {core_id} is not included in this offline runtime.",
+            }
 
         # The service is built when compile.py is imported, which is before an
         # overlay's register_extra_core() runs - so __init__'s URL pass never

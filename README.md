@@ -25,6 +25,10 @@ Their hardware is in the catalog today: the M5Stack Cardputer and Core, the Pimo
 
 ---
 
+## Offline desktop development
+
+See the [offline desktop build instructions](desktop/README.md) for the local runtime, desktop launcher and network-disabled smoke test. The online source snapshot is in [wellassarobotic-ide-online](https://github.com/ViduraVijerathne/wellassarobotic-ide-online).
+
 ## Run WellassaRobotic IDE
 
 From a checkout of this repository, run `docker compose up -d --build`, then open <http://localhost:3080>. See [Docker Compose](#option-b-docker-compose-build-from-source) for the QEMU build requirements.

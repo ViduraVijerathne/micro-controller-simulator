@@ -1,0 +1,14 @@
+{
+  "name": "wellassarobotic-ide-offline",
+  "version": "0.1.0",
+  "private": true,
+  "productName": "WellassaRobotic IDE",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test runtime.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}

@@ -1,0 +1,63 @@
+const { app, BrowserWindow, dialog, session } = require('electron');
+const { allowsRequest, startRuntime } = require('./runtime.cjs');
+
+app.commandLine.appendSwitch('disable-background-networking');
+
+let window;
+let runtime;
+let starting;
+let stopping = false;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  });
+
+  app.on('window-all-closed', () => app.quit());
+  app.on('before-quit', (event) => {
+    if (stopping || (!runtime && !starting)) return;
+    event.preventDefault();
+    stopping = true;
+    const pending = starting || Promise.resolve(runtime);
+    void pending.then((instance) => instance?.stop()).catch(() => {}).finally(() => app.quit());
+  });
+
+  app.whenReady().then(async () => {
+    starting = startRuntime();
+    runtime = await starting;
+    starting = undefined;
+    if (stopping) return;
+
+    const local = session.fromPartition('persist:wellassa-offline');
+    local.webRequest.onBeforeRequest(({ url }, done) => {
+      done({ cancel: !allowsRequest(url, runtime.origin) });
+    });
+    local.setPermissionRequestHandler((_sender, _permission, done) => done(false));
+
+    window = new BrowserWindow({
+      title: 'WellassaRobotic IDE',
+      width: 1360,
+      height: 900,
+      webPreferences: {
+        session: local,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    window.webContents.on('will-navigate', (event, target) => {
+      if (!target.startsWith(runtime.origin + '/')) event.preventDefault();
+    });
+    window.on('closed', () => { window = undefined; });
+    await window.loadURL(runtime.origin + '/editor/');
+  }).catch((error) => {
+    starting = undefined;
+    if (stopping) return;
+    dialog.showErrorBox('WellassaRobotic IDE', error.message);
+    app.quit();
+  });
+}

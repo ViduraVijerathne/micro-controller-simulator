@@ -171,7 +171,7 @@ RUN npm install -g npm@11 --no-audit --no-fund \
 
 
 # ---- Stage 2: Final Production Image ----
-FROM python:3.12-slim
+FROM python:3.12-slim AS runtime
 
 # Install system dependencies and nginx.
 #
@@ -421,3 +421,19 @@ RUN pip install --no-cache-dir -r /opt/esp-idf-v5/tools/requirements/requirement
 EXPOSE 80
 
 CMD ["/app/entrypoint.sh"]
+
+# Build once while connected. The offline runtime uses the bundled cores.
+FROM runtime AS offline
+RUN set -eux; \
+    arduino-cli config init --overwrite; \
+    arduino-cli config add board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json; \
+    arduino-cli core update-index; \
+    arduino-cli core install arduino:avr; \
+    arduino-cli core install rp2040:rp2040; \
+    arduino-cli config add board_manager.additional_urls http://drazzy.com/package_drazzy.com_index.json; \
+    cp /opt/arduino15-seed/package_drazzy.com_index.json /root/.arduino15/; \
+    arduino-cli core install ATTinyCore:avr@1.4.1
+ENV WELLASSA_OFFLINE=1 VELXIO_NEWS=off IDF_COMPONENT_MANAGER=0
+
+# Preserve the existing upstream-compatible build when no target is requested.
+FROM runtime AS standard
