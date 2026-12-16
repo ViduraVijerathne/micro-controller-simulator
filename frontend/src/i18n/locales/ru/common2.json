@@ -27,7 +27,7 @@
         "title": "Поиск и установка библиотек Arduino",
         "label": "Библиотеки"
       },
-      "import": "Импорт проекта (.vlx Velxio или .zip Wokwi)",
+      "import": "Импорт проекта (.vlx WellassaRobotic IDE или .zip Wokwi)",
       "export": "Экспорт текущего проекта в .zip",
       "uploadFirmware": "Загрузить прошивку (.hex, .bin, .elf, .ihex) для обхода компиляции",
       "toggleConsole": "Переключить консоль вывода",
@@ -484,8 +484,8 @@
       "toggleExplorer": "Проводник файлов",
       "toggleConsole": "Консоль вывода",
       "toggleScope": "Осциллограф / Логический анализатор",
-      "home": "Главная Velxio",
-      "about": "О Velxio",
+      "home": "Главная WellassaRobotic IDE",
+      "about": "О WellassaRobotic IDE",
       "discord": "Сообщество в Discord",
       "github": "Репозиторий на GitHub",
       "compile": "Компилировать",
@@ -613,7 +613,7 @@
   },
   "about": {
     "hero": {
-      "title": "О Velxio",
+      "title": "О WellassaRobotic IDE",
       "subtitle": "Бесплатный эмулятор встраиваемых систем с открытым исходным кодом — создан одним разработчиком, увлечённым аппаратным обеспечением и открытым исходным кодом."
     },
     "story": {
@@ -682,7 +682,7 @@
       }
     },
     "cta": {
-      "title": "Готовы попробовать Velxio?",
+      "title": "Готовы попробовать WellassaRobotic IDE?",
       "subtitle": "Регистрация не требуется. Работает 100% в вашем браузере. Бесплатно и с открытым исходным кодом.",
       "openEditor": "Открыть редактор"
     }

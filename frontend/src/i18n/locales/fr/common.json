@@ -26,7 +26,7 @@
     "shareProject": "Partager le projet"
   },
   "footer": {
-    "about": "Velxio est un simulateur de circuits et microcontrôleurs gratuit et open-source qui fonctionne entièrement dans votre navigateur. Arduino, ESP32, RP2040 et ATtiny85, avec co-simulation analogique précise SPICE. Conçu pour les makers, étudiants et ingénieurs embarqués qui apprennent en pratiquant. AGPLv3."
+    "about": "WellassaRobotic IDE est un simulateur de circuits et microcontrôleurs gratuit et open-source qui fonctionne entièrement dans votre navigateur. Arduino, ESP32, RP2040 et ATtiny85, avec co-simulation analogique précise SPICE. Conçu pour les makers, étudiants et ingénieurs embarqués qui apprennent en pratiquant. AGPLv3."
   },
   "landing": {
     "hero": {
@@ -36,7 +36,7 @@
       "ctaPrimary": "Essayer le simulateur en ligne gratuitement →",
       "ctaGithub": "Voir sur GitHub",
       "trustLine": "Aucune inscription requise · Fonctionne à 100% dans votre navigateur · Gratuit et open-source",
-      "imageAlt": "Éditeur Velxio avec circuit de feux de circulation Arduino Uno"
+      "imageAlt": "Éditeur WellassaRobotic IDE avec circuit de feux de circulation Arduino Uno"
     },
     "boards": {
       "label": "Matériel supporté",
@@ -75,14 +75,14 @@
     },
     "support": {
       "title": "Soutenir le projet",
-      "subtitle": "Velxio est gratuit et open-source. S'il vous fait gagner du temps, envisagez de soutenir son développement.",
+      "subtitle": "WellassaRobotic IDE est gratuit et open-source. S'il vous fait gagner du temps, envisagez de soutenir son développement.",
       "ctaSponsors": "GitHub Sponsors",
       "ctaPaypal": "Faire un don via PayPal"
     },
     "licensing": {
       "label": "Licences",
       "title": "Gratuit, avec option commerciale.",
-      "subtitle": "AGPLv3 pour la version open-source. Licence commerciale pour les équipes qui doivent intégrer Velxio dans des produits propriétaires.",
+      "subtitle": "AGPLv3 pour la version open-source. Licence commerciale pour les équipes qui doivent intégrer WellassaRobotic IDE dans des produits propriétaires.",
       "opensource": {
         "title": "Open source — AGPLv3",
         "desc": "Gratuit pour toujours pour un usage personnel, éducatif, de recherche et en self-hosting. Modifiez, forkez et redistribuez — vos modifications restent sous AGPLv3.",
@@ -370,8 +370,8 @@
     "browseAll": "Parcourir tous les exemples"
   },
   "starBanner": {
-    "ariaLabel": "Mettre une étoile à Velxio sur GitHub",
-    "title": "Vous appréciez Velxio ?",
+    "ariaLabel": "Mettre une étoile à WellassaRobotic IDE sur GitHub",
+    "title": "Vous appréciez WellassaRobotic IDE ?",
     "body": "Une ⭐ sur GitHub aide plus de développeurs à découvrir le projet — cela ne prend que 2 secondes !",
     "title2": "Un petit service ?",
     "body2": "Velxio est gratuit et open source. Une étoile sur GitHub est le moyen le plus simple de le soutenir et d'aider davantage de personnes à le découvrir.",
@@ -381,7 +381,7 @@
   "auth": {
     "login": {
       "title": "Connexion",
-      "subtitle": "pour continuer sur Velxio",
+      "subtitle": "pour continuer sur WellassaRobotic IDE",
       "email": "Email",
       "password": "Mot de passe",
       "signIn": "Se connecter",

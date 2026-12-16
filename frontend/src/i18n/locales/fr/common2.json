@@ -27,7 +27,7 @@
         "title": "Rechercher et installer des bibliothèques Arduino",
         "label": "Bibliothèques"
       },
-      "import": "Importer un projet (.vlx Velxio ou .zip Wokwi)",
+      "import": "Importer un projet (.vlx WellassaRobotic IDE ou .zip Wokwi)",
       "export": "Exporter le projet actuel en fichier .zip",
       "uploadFirmware": "Téléverser le firmware (.hex, .bin, .elf, .ihex) pour contourner la compilation",
       "toggleConsole": "Afficher/Masquer la console de sortie",
@@ -484,8 +484,8 @@
       "toggleExplorer": "Explorateur de fichiers",
       "toggleConsole": "Console de sortie",
       "toggleScope": "Oscilloscope / Analyseur logique",
-      "home": "Accueil Velxio",
-      "about": "À propos de Velxio",
+      "home": "Accueil WellassaRobotic IDE",
+      "about": "À propos de WellassaRobotic IDE",
       "discord": "Communauté Discord",
       "github": "Dépôt GitHub",
       "compile": "Compiler",
@@ -613,7 +613,7 @@
   },
   "about": {
     "hero": {
-      "title": "À propos de Velxio",
+      "title": "À propos de WellassaRobotic IDE",
       "subtitle": "Un émulateur de systèmes embarqués gratuit et open source — créé par un développeur passionné de matériel et d'open source."
     },
     "story": {
@@ -682,7 +682,7 @@
       }
     },
     "cta": {
-      "title": "Prêt à essayer Velxio ?",
+      "title": "Prêt à essayer WellassaRobotic IDE ?",
       "subtitle": "Aucune inscription requise. Fonctionne à 100 % dans votre navigateur. Gratuit et open source.",
       "openEditor": "Ouvrir l'éditeur"
     }

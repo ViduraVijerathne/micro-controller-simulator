@@ -27,7 +27,7 @@
         "title": "Arduinoライブラリを検索してインストール",
         "label": "ライブラリ"
       },
-      "import": "プロジェクトをインポート (.vlx Velxio または .zip Wokwi)",
+      "import": "プロジェクトをインポート (.vlx WellassaRobotic IDE または .zip Wokwi)",
       "export": "現在のプロジェクトを.zipファイルとしてエクスポート",
       "uploadFirmware": "ファームウェアをアップロード (.hex, .bin, .elf, .ihex) してコンパイルをバイパス",
       "toggleConsole": "出力コンソールの表示切替",
@@ -484,8 +484,8 @@
       "toggleExplorer": "ファイルエクスプローラー",
       "toggleConsole": "出力コンソール",
       "toggleScope": "オシロスコープ / ロジックアナライザー",
-      "home": "Velxio ホーム",
-      "about": "Velxio について",
+      "home": "WellassaRobotic IDE ホーム",
+      "about": "WellassaRobotic IDE について",
       "discord": "Discord コミュニティ",
       "github": "GitHub リポジトリ",
       "compile": "コンパイル",
@@ -613,7 +613,7 @@
   },
   "about": {
     "hero": {
-      "title": "Velxio について",
+      "title": "WellassaRobotic IDE について",
       "subtitle": "無料のオープンソース組み込みシステムエミュレータ — ハードウェアとオープンソースに情熱を持つ一人の開発者によって構築されました。"
     },
     "story": {
@@ -682,7 +682,7 @@
       }
     },
     "cta": {
-      "title": "Velxio を試してみませんか？",
+      "title": "WellassaRobotic IDE を試してみませんか？",
       "subtitle": "サインアップ不要。100% ブラウザで動作。無料でオープンソース。",
       "openEditor": "エディタを開く"
     }

@@ -57,11 +57,11 @@ export const ExampleEditorPage: React.FC = () => {
     title: board
       ? starterTitle(board)
       : example
-        ? `${example.title} — Velxio Arduino Simulator`
-        : 'Example — Velxio',
+        ? `${example.title} — WellassaRobotic IDE Arduino Simulator`
+        : 'Example — WellassaRobotic IDE',
     description: board
       ? starterDescription(board)
-      : (example?.description ?? 'Arduino example running on Velxio.'),
+      : (example?.description ?? 'Arduino example running on WellassaRobotic IDE.'),
     url: example
       ? `${DOMAIN}/example/${example.id}`
       : `${DOMAIN}/examples`,

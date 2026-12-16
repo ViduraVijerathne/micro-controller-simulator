@@ -26,7 +26,7 @@
     "shareProject": "Share project"
   },
   "footer": {
-    "about": "Velxio is a free, open-source circuit and microcontroller simulator that runs entirely in your browser. Arduino, ESP32, RP2040 and ATtiny85, with SPICE-accurate analog co-simulation. Built for makers, students and embedded engineers learning by doing. AGPLv3."
+    "about": "WellassaRobotic IDE is a free, open-source circuit and microcontroller simulator that runs entirely in your browser. Arduino, ESP32, RP2040 and ATtiny85, with SPICE-accurate analog co-simulation. Built for makers, students and embedded engineers learning by doing. AGPLv3."
   },
   "landing": {
     "hero": {
@@ -36,7 +36,7 @@
       "ctaPrimary": "Try Simulator Free Online →",
       "ctaGithub": "View on GitHub",
       "trustLine": "AI agent included · Works offline · Open source AGPLv3 · No signup needed",
-      "imageAlt": "Velxio editor with Arduino Uno traffic-light circuit"
+      "imageAlt": "WellassaRobotic IDE editor with Arduino Uno traffic-light circuit"
     },
     "boards": {
       "label": "Supported Hardware",
@@ -75,7 +75,7 @@
     },
     "support": {
       "title": "Support the project",
-      "subtitle": "Velxio is free and open source. If it saves you time, consider supporting its development.",
+      "subtitle": "WellassaRobotic IDE is free and open source. If it saves you time, consider supporting its development.",
       "ctaSponsors": "GitHub Sponsors",
       "ctaPaypal": "Donate via PayPal"
     },
@@ -370,8 +370,8 @@
     "browseAll": "Browse all examples"
   },
   "starBanner": {
-    "ariaLabel": "Star Velxio on GitHub",
-    "title": "Enjoying Velxio?",
+    "ariaLabel": "Star WellassaRobotic IDE on GitHub",
+    "title": "Enjoying WellassaRobotic IDE?",
     "body": "A ⭐ on GitHub helps more developers discover the project — it only takes 2 seconds!",
     "title2": "One quick favor?",
     "body2": "Velxio is free and open-source. A star on GitHub is the simplest way to support it and help more people find the project.",
@@ -381,7 +381,7 @@
   "auth": {
     "login": {
       "title": "Sign in",
-      "subtitle": "to continue to Velxio",
+      "subtitle": "to continue to WellassaRobotic IDE",
       "email": "Email",
       "password": "Password",
       "signIn": "Sign in",
