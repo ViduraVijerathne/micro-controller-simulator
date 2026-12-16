@@ -1,8 +1,6 @@
-# Velxio: Arduino & Embedded Board Emulator
+# WellassaRobotic IDE
 
-
-
-An open-source multi-board emulator and circuit simulator. Write Arduino C++, MicroPython, ESP-IDF or Python, compile it, and run it against real CPU emulation with 150+ interactive electronic components — all in your browser.
+A browser-based embedded development environment, multi-board emulator, and circuit simulator based on [Velxio](https://github.com/davidmonterocrespo24/velxio). Write Arduino C++, MicroPython, ESP-IDF or Python, compile it, and run it against real CPU emulation with 150+ interactive electronic components — all in your browser.
 
 **40 boards &middot; 5 CPU families**: AVR8 (ATmega / ATtiny), ARM Cortex-M (RP2040 / RP2350 / STM32), Xtensa LX6/LX7 (ESP32 / ESP32-S3), RISC-V (ESP32-C3 / ESP32-C6) and ARM Cortex-A Linux (Raspberry Pi Zero to 5).
 
@@ -27,11 +25,11 @@ Their hardware is in the catalog today: the M5Stack Cardputer and Core, the Pimo
 
 ---
 
-## Try it now
+## Run WellassaRobotic IDE
 
-**[https://velxio.dev](https://velxio.dev)** — no installation needed. Open the editor, write your sketch, and simulate directly in the browser.
+From a checkout of this repository, run `docker compose up -d --build`, then open <http://localhost:3080>. See [Docker Compose](#option-b-docker-compose-build-from-source) for the QEMU build requirements.
 
-To self-host with Docker (single command):
+To try the upstream Velxio build without building this repository, use [velxio.dev](https://velxio.dev) or run the upstream Docker image:
 
 ```bash
 docker run -d \
@@ -238,6 +236,8 @@ automatically.
 
 ### Option A: Docker (prebuilt image)
 
+This image is published by upstream Velxio. Build this repository with Option B to run the WellassaRobotic IDE interface.
+
 ```bash
 docker run -d \
   --name velxio \
@@ -279,12 +279,12 @@ ones). Only `docker rm -v` or `docker volume prune` would wipe them.
 ### Option B: Docker Compose (build from source)
 
 ```bash
-git clone https://github.com/davidmonterocrespo24/velxio.git
-cd velxio
+git clone https://github.com/ViduraVijerathne/micro-controller-simulator.git
+cd micro-controller-simulator
 docker compose up -d --build
 ```
 
-First build takes ~10–15 minutes (downloads ESP-IDF, builds the frontend).
+The first build downloads ESP-IDF and builds the frontend. For ESP32 emulation, the Docker build also needs QEMU assets. Supply a `VELXIO_LICENSE_KEY` through your shell or `.env`, use a `QEMU_RELEASE_URL` mirror, or provide the files in `prebuilt/qemu/`.
 Subsequent builds are cached and take ~1 min.
 
 Then open <http://localhost:3080>. The container generates a random
@@ -316,8 +316,8 @@ change the CORS origin used during local development.
 **Prerequisites:** Node.js 18+, Python 3.12+, arduino-cli
 
 ```bash
-git clone https://github.com/davidmonterocrespo24/velxio.git
-cd velxio
+git clone https://github.com/ViduraVijerathne/micro-controller-simulator.git
+cd micro-controller-simulator
 ```
 
 > No `--recurse-submodules` needed. `@wokwi/elements`, `avr8js` and

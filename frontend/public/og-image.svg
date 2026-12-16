@@ -95,23 +95,23 @@
     <line x1="44" y1="30" x2="54" y2="30"/>
   </g>
 
-  <!-- Title: VELXIO -->
+  <!-- Title: WellassaRobotic IDE -->
   <text x="600" y="340" text-anchor="middle"
         font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
-        font-size="96" font-weight="900" letter-spacing="-3"
-        fill="url(#title-grad)">VELXIO</text>
+        font-size="74" font-weight="900" letter-spacing="-2"
+        fill="url(#title-grad)">WellassaRobotic IDE</text>
 
   <!-- Subtitle -->
   <text x="600" y="400" text-anchor="middle"
         font-family="system-ui, -apple-system, sans-serif"
         font-size="26" font-weight="400" fill="#7a7a8c">
-    Arduino Emulator — Real AVR8 · 48+ Components · Monaco Editor
+    Embedded Development &amp; Circuit Simulation
   </text>
 
   <!-- Tags row -->
   <g font-family="'Consolas', 'Courier New', monospace" font-size="15" fill="#007acc">
     <!-- Tag 1 -->
-    <rect x="282" y="444" width="100" height="30" rx="6" fill="#007acc" opacity="0.12" stroke="#007acc" stroke-width="1" opacity2="0.3"/>
+    <rect x="282" y="444" width="100" height="30" rx="6" fill="#007acc" opacity="0.12" stroke="#007acc" stroke-width="1"/>
     <text x="332" y="464" text-anchor="middle" fill="#007acc">arduino-cli</text>
     <!-- Tag 2 -->
     <rect x="398" y="444" width="80" height="30" rx="6" fill="#007acc" opacity="0.12" stroke="#007acc" stroke-width="1"/>
@@ -137,6 +137,6 @@
   <text x="600" y="608" text-anchor="middle"
         font-family="system-ui, -apple-system, sans-serif"
         font-size="16" fill="#444" letter-spacing="0.5">
-    github.com/davidmonterocrespo24/velxio
+    github.com/ViduraVijerathne/micro-controller-simulator
   </text>
 </svg>
