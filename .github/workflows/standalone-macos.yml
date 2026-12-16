@@ -29,9 +29,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$REUSED_GUEST" ]; then
-            test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
-          elif ! gh release view "$TAG" --json isDraft --jq .isDraft | grep -qx true; then
-            gh release create "$TAG" --draft --target main \
+            test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          elif ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title 'WellassaRobotic IDE · Apple Silicon standalone' \
               --notes 'Standalone development build for Apple Silicon. Download the DMG parts and SHA256SUMS after packaging.'
           fi
@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
           gh release upload "$TAG" guest-transfer/* --clobber
 
   standalone:
@@ -93,7 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p transfer desktop/standalone-resources
-          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
           gh release download "$TAG" --dir transfer --pattern "guest.img.gz.part-*" --pattern kernel --pattern initrd --pattern manifest.json --pattern guest-SHA256SUMS
           (cd transfer && shasum -a 256 -c guest-SHA256SUMS)
           cat transfer/guest.img.gz.part-* > desktop/standalone-resources/guest.img.gz
