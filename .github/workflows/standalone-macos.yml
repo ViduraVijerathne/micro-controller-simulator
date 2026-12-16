@@ -1,19 +1,22 @@
 name: Apple Silicon standalone macOS
 
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/standalone-macos.yml', 'Dockerfile.standalone']
   workflow_dispatch:
+    inputs:
+      guest_release:
+        description: Reuse a verified standalone guest draft tag from this repository
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 env:
-  TAG: wellassa-standalone-macos-arm64-${{ github.run_id }}
+  TAG: ${{ inputs.guest_release || format('wellassa-standalone-macos-arm64-{0}', github.run_id) }}
 
 jobs:
   guest:
+    if: inputs.guest_release == ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     permissions:
@@ -55,6 +58,7 @@ jobs:
 
   standalone:
     needs: guest
+    if: always() && !cancelled() && (needs.guest.result == 'success' || inputs.guest_release != '')
     runs-on: macos-15
     timeout-minutes: 35
     permissions:
@@ -71,7 +75,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p transfer desktop/standalone-resources
-          gh release download "$TAG" --dir transfer
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release download "$TAG" --dir transfer --pattern "guest.img.gz.part-*" --pattern kernel --pattern initrd --pattern manifest.json --pattern guest-SHA256SUMS
           (cd transfer && shasum -a 256 -c guest-SHA256SUMS)
           cat transfer/guest.img.gz.part-* > desktop/standalone-resources/guest.img.gz
           mv transfer/kernel transfer/initrd transfer/manifest.json desktop/standalone-resources/
@@ -98,9 +103,16 @@ jobs:
             | grep -q com.apple.security.virtualization
           codesign --verify --deep --strict "$app"
           rm -rf standalone-resources
-          hdiutil create -fs HFS+ -volname 'WellassaRobotic IDE' -srcfolder "$app" \
-            -format UDRO "$RUNNER_TEMP/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg"
-          hdiutil verify "$RUNNER_TEMP/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg"
+          ln -s /Applications dist-standalone/mac-arm64/Applications
+          dmg="$RUNNER_TEMP/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg"
+          hdiutil create -fs HFS+ -volname 'WellassaRobotic IDE' -srcfolder dist-standalone/mac-arm64 \
+            -format UDRO "$dmg"
+          hdiutil verify "$dmg"
+          mount_dir=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$dmg"
+          trap 'hdiutil detach "$mount_dir"; rmdir "$mount_dir"' EXIT
+          test -f "$mount_dir/WellassaRobotic IDE.app/Contents/Resources/standalone/guest.img.gz"
+          test -L "$mount_dir/Applications"
       - name: Upload installer parts with checksums to the private draft
         env:
           GH_TOKEN: ${{ github.token }}
