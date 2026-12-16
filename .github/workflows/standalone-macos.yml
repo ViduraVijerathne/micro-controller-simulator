@@ -1,6 +1,9 @@
 name: Apple Silicon standalone macOS
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/standalone-macos.yml']
   workflow_dispatch:
     inputs:
       guest_release:
@@ -12,10 +15,29 @@ permissions:
   contents: read
 
 env:
+  REUSED_GUEST: ${{ inputs.guest_release }}
   TAG: ${{ inputs.guest_release || format('wellassa-standalone-macos-arm64-{0}', github.run_id) }}
 
 jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Prepare the private draft before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$REUSED_GUEST" ]; then
+            test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          elif ! gh release view "$TAG" --json isDraft --jq .isDraft | grep -qx true; then
+            gh release create "$TAG" --draft --target main \
+              --title 'WellassaRobotic IDE · Apple Silicon standalone' \
+              --notes 'Standalone development build for Apple Silicon. Download the DMG parts and SHA256SUMS after packaging.'
+          fi
+
   guest:
+    needs: draft
     if: inputs.guest_release == ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
@@ -49,16 +71,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$TAG" --json isDraft --jq .isDraft | grep -qx true; then
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" \
-              --title 'WellassaRobotic IDE · Apple Silicon standalone' \
-              --notes 'Standalone development build for Apple Silicon. Download the DMG parts and SHA256SUMS after packaging.'
-          fi
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
           gh release upload "$TAG" guest-transfer/* --clobber
 
   standalone:
-    needs: guest
-    if: always() && !cancelled() && (needs.guest.result == 'success' || inputs.guest_release != '')
+    needs: [draft, guest]
+    if: always() && !cancelled() && needs.draft.result == 'success' && (needs.guest.result == 'success' || inputs.guest_release != '')
     runs-on: macos-15
     timeout-minutes: 35
     permissions:
