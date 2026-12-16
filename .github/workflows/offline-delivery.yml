@@ -37,9 +37,9 @@ jobs:
             test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
           else
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --draft --target "$TESTED_REF" \
+              --draft --target "$GITHUB_SHA" \
               --title 'WellassaRobotic IDE 0.1.0 · macOS offline development build' \
-              --notes 'Universal macOS DMG with an ad-hoc signature. Requires Docker Desktop and the runtime archive parts. Verify the runtime parts with shasum -a 256 -c runtime-SHA256SUMS, then run cat wellassa-runtime-amd64.tar.part-* | docker load. Runtime uses Linux amd64. First tested without network access in Actions run 49727650342.'
+              --notes 'Universal macOS DMG with an ad-hoc signature. Requires Docker Desktop and the runtime archive parts. Verify the runtime parts with shasum -a 256 -c runtime-SHA256SUMS, then run cat wellassa-runtime-amd64.tar.part-* | docker load. Runtime uses Linux amd64. Artifacts build from source 83e7817f9525cfab33ef5424d6177f0d7245b581, tested without network access in Actions run 49727650342.'
           fi
 
   macos:
