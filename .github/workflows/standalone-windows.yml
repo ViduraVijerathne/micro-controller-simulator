@@ -1,0 +1,180 @@
+name: Windows x64 standalone
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/standalone-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TAG: wellassa-standalone-windows-x64-${{ github.run_id }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Prepare private development release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title 'WellassaRobotic IDE · Windows x64 standalone' \
+            --notes 'Windows standalone development build. Packaging and validation in progress.'
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+
+  guest:
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Linux build dependencies and ESP32 emulator
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pigz e2fsprogs
+          bash desktop/prepare-qemu-from-image.sh amd64
+          docker image prune --all --force
+      - name: Build and verify the amd64 compiler and ESP32-S3 emulator without networking
+        run: |
+          docker build --platform linux/amd64 --target offline --file Dockerfile.standalone \
+            --tag wellassarobotic-ide-offline:local .
+          bash desktop/verify-offline.sh
+          docker builder prune --all --force
+      - name: Build bootable Windows guest image
+        run: |
+          bash desktop/standalone/build-windows-guest.sh guest-bundle
+          mkdir -p guest-transfer
+          split -d -a 3 -b 1800m guest-bundle/guest.img.gz guest-transfer/guest.img.gz.part-
+          mv guest-bundle/kernel guest-bundle/initrd guest-bundle/manifest.json guest-transfer/
+          (cd guest-transfer && sha256sum guest.img.gz.part-* kernel initrd manifest.json > guest-SHA256SUMS)
+      - name: Transfer guest through private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" guest-transfer/* --clobber
+
+  windows:
+    needs: guest
+    runs-on: windows-2025
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-qemu
+      - name: Bundle Windows QEMU, its DLLs, firmware and license notices
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          dest="$GITHUB_WORKSPACE/desktop/windows-standalone-resources/qemu"
+          dest="$(cygpath -u "$dest")"
+          mkdir -p "$dest/share" "$dest/licenses"
+          cp /ucrt64/bin/qemu-system-x86_64.exe "$dest/"
+          cp /ucrt64/bin/*.dll "$dest/"
+          cp -r /ucrt64/share/qemu/. "$dest/share/"
+          if [ -d /ucrt64/lib/qemu ]; then mkdir -p "$dest/modules"; cp -r /ucrt64/lib/qemu/. "$dest/modules/"; fi
+          cp -r /ucrt64/share/licenses/. "$dest/licenses/"
+          pacman -Q > "$dest/packages.txt"
+          /ucrt64/bin/qemu-system-x86_64.exe --version
+      - name: Retrieve and verify Linux runtime
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p transfer
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release download "$TAG" --dir transfer --pattern "guest.img.gz.part-*" \
+            --pattern kernel --pattern initrd --pattern manifest.json --pattern guest-SHA256SUMS
+          (cd transfer && sha256sum -c guest-SHA256SUMS)
+          cat transfer/guest.img.gz.part-* > desktop/windows-standalone-resources/guest.img.gz
+          mv transfer/kernel transfer/initrd transfer/manifest.json desktop/windows-standalone-resources/
+          rm -rf transfer
+      - name: Verify bundled launcher and test isolated Windows VM
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & '.\windows-standalone-resources\qemu\qemu-system-x86_64.exe' --version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled QEMU failed to start' }
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'npm installation failed' }
+          node --test runtime.test.cjs windows-standalone.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher tests failed' }
+          # Use the same resource directory layout as the installed executable.
+          $root = Join-Path $env:RUNNER_TEMP 'wellassa-windows-check'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          New-Item -ItemType Junction -Path (Join-Path $root 'standalone') -Target (Resolve-Path 'windows-standalone-resources').Path | Out-Null
+          node windows-guest-smoke.cjs $root (Join-Path $env:RUNNER_TEMP 'wellassa-data')
+          if ($LASTEXITCODE -ne 0) { throw 'Windows offline guest smoke test failed' }
+          Remove-Item -LiteralPath (Join-Path $root 'standalone')
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'wellassa-data') -Recurse -Force
+      - name: Package offline Electron application
+        working-directory: desktop
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npx --no-install electron-builder --dir --win --x64 --publish never --config standalone/windows-electron-builder.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Electron packaging failed' }
+          $app = 'dist-windows-standalone\win-unpacked'
+          if (!(Test-Path "$app\WellassaRobotic IDE.exe") -or !(Test-Path "$app\resources\standalone\guest.img.gz") -or !(Test-Path "$app\resources\standalone\qemu\qemu-system-x86_64.exe")) { throw 'Packaged resources missing' }
+          Remove-Item -LiteralPath 'windows-standalone-resources' -Recurse -Force
+      - name: Build disk-spanned Windows installer
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (!$iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          & $iscc standalone\windows.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+      - name: Test the installer and generate checksums
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP 'WellassaInstalled'
+          $setup = (Resolve-Path 'windows-delivery\WellassaRobotic-IDE-Windows-x64-Setup.exe').Path
+          # Free a redundant copy before testing the installer.
+          Remove-Item -LiteralPath 'dist-windows-standalone' -Recurse -Force
+          $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$app") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exited with $($p.ExitCode)" }
+          if (!(Test-Path "$app\WellassaRobotic IDE.exe") -or !(Test-Path "$app\resources\standalone\guest.img.gz")) { throw 'Installer omitted app or runtime' }
+          & "$app\resources\standalone\qemu\qemu-system-x86_64.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'Installed QEMU failed to run' }
+          Get-ChildItem windows-delivery -File | Sort-Object Name | ForEach-Object {
+            (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() + '  ' + $_.Name
+          } | Set-Content -Encoding ascii windows-delivery\windows-SHA256SUMS
+      - name: Upload setup and payload slices to private draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" desktop/windows-delivery/* --clobber
+          gh release edit "$TAG" --notes 'Docker-free Windows 10/11 x64 development build. Download the Setup.exe and every Setup-*.bin file into the same folder, plus windows-SHA256SUMS. Verify hashes before running Setup.exe. No Docker, WSL, Python or compiler installation required. WHPX acceleration is optional; software emulation is slower. The installer is unsigned. Real-PC acceptance testing remains pending.'
