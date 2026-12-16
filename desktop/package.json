@@ -6,9 +6,43 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test runtime.test.cjs"
+    "test": "node --test runtime.test.cjs",
+    "build:windows": "electron-builder --win nsis --x64 --publish never",
+    "build:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "devDependencies": {
-    "electron": "^45.7.0"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "lk.wellassarobotic.ide",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "runtime.cjs",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "artifactName": "WellassaRobotic-IDE-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "artifactName": "WellassaRobotic-IDE-${version}-Windows-${arch}-Setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "identity": null,
+      "category": "public.app-category.developer-tools",
+      "artifactName": "WellassaRobotic-IDE-${version}-macOS-${arch}.${ext}"
+    }
   }
 }

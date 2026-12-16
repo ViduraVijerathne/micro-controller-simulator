@@ -37,7 +37,7 @@ async function startRuntime() {
   const stop = () => runDocker(['stop', '--time', '5', name], 12000).catch(() => {});
   try {
     await runDocker([
-      'run', '--rm', '--detach', '--pull=never', '--name', name,
+      'run', '--rm', '--detach', '--pull=never', '--platform', 'linux/amd64', '--name', name,
       '--publish', '127.0.0.1:3081:80',
       '--volume', 'wellassa-offline-data:/app/data',
       '--volume', 'wellassa-offline-libs:/root/Arduino',

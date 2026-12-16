@@ -1,0 +1,109 @@
+name: Offline desktop build
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/offline-desktop.yml']
+  workflow_dispatch:
+    inputs:
+      installer:
+        description: Installer target
+        type: choice
+        options: [windows, macos, both]
+        default: windows
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    outputs:
+      smoke: ${{ steps.smoke.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Free space on the hosted build runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h .
+      - name: Prepare ESP32 QEMU and ROM files
+        run: bash desktop/prepare-qemu-from-image.sh
+      - name: Build the offline runtime image
+        run: |
+          docker build --platform linux/amd64 --target offline \
+            --file Dockerfile.standalone \
+            --tag wellassarobotic-ide-offline:local .
+      - name: Verify ESP32-S3 Blink without container networking
+        id: smoke
+        run: bash desktop/verify-offline.sh
+      - name: Export the tested image
+        run: |
+          mkdir -p artifacts
+          docker save wellassarobotic-ide-offline:local | gzip -1 > artifacts/wellassarobotic-ide-offline-amd64.tar.gz
+          (cd artifacts && sha256sum wellassarobotic-ide-offline-amd64.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wellassarobotic-ide-offline-runtime
+          path: artifacts/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5
+
+  windows:
+    needs: offline
+    if: always() && needs.offline.outputs.smoke == 'success' && (github.event_name == 'push' || inputs.installer == 'windows' || inputs.installer == 'both')
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install and test the desktop launcher
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+      - name: Build Windows x64 installer
+        working-directory: desktop
+        run: npm run build:windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wellassarobotic-ide-windows-setup
+          path: desktop/dist/*-Setup.exe
+          if-no-files-found: error
+          retention-days: 10
+
+  macos:
+    needs: offline
+    if: always() && needs.offline.outputs.smoke == 'success' && (inputs.installer == 'macos' || inputs.installer == 'both')
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install and test the desktop launcher
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+      - name: Build macOS universal installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wellassarobotic-ide-macos-dmg
+          path: desktop/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 10

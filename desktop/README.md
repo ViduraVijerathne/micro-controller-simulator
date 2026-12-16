@@ -8,7 +8,7 @@ The Electron window opens the local IDE on 127.0.0.1:3081. Docker Engine runs th
 
 Install Docker Engine or Docker Desktop and Node.js. Use an amd64 Docker runtime for the first build. Supply the Linux amd64 QEMU and ROM files under prebuilt/qemu/ as described in the [QEMU guide](../docs/BUILD-QEMU.md), or provide an authorized Velxio build key as a BuildKit secret.
 
-Run from the repository root. Omit the secret flag if all QEMU files are local.
+Run from the repository root. Omit the secret flag if all QEMU files are local. On a connected build machine you can also run `bash desktop/prepare-qemu-from-image.sh` to copy the required QEMU files from the pinned public Velxio image. The script creates a temporary container without starting it.
 
 ~~~sh
 docker build --platform linux/amd64 --target offline \
@@ -46,4 +46,4 @@ docker save -o wellassarobotic-ide-offline.tar wellassarobotic-ide-offline:local
 docker load -i wellassarobotic-ide-offline.tar
 ~~~
 
-The Docker image and desktop launcher are separate deliverables. Native Windows/macOS installer packaging and platform validation are pending.
+The Docker image and desktop launcher are separate deliverables. The [private GitHub Actions workflow](../../../actions/workflows/offline-desktop.yml) builds installer artifacts only after the offline smoke test passes. The desktop installer requires Docker and the separately downloadable runtime image. Load the runtime archive before opening the installed desktop app. CI produces unsigned development builds.
