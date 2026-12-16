@@ -40,9 +40,10 @@
       "target": [
         "dmg"
       ],
-      "identity": null,
+      "identity": "-",
       "category": "public.app-category.developer-tools",
-      "artifactName": "WellassaRobotic-IDE-${version}-macOS-${arch}.${ext}"
+      "artifactName": "WellassaRobotic-IDE-${version}-macOS-${arch}.${ext}",
+      "hardenedRuntime": false
     }
   }
 }

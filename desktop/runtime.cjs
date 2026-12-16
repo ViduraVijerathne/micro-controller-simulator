@@ -1,3 +1,6 @@
+const { existsSync } = require('node:fs');
+const { homedir } = require('node:os');
+const { join } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
@@ -20,8 +23,21 @@ function allowsRequest(value, origin) {
   }
 }
 
+function dockerCommand() {
+  if (process.platform === 'darwin') {
+    const paths = [
+      '/usr/local/bin/docker',
+      join(homedir(), '.docker', 'bin', 'docker'),
+      '/Applications/Docker.app/Contents/Resources/bin/docker',
+    ];
+    const installed = paths.find(existsSync);
+    if (installed) return installed;
+  }
+  return 'docker';
+}
+
 async function runDocker(args, timeout = 30000) {
-  const result = await docker('docker', args, { windowsHide: true, timeout });
+  const result = await docker(dockerCommand(), args, { windowsHide: true, timeout });
   return result.stdout.trim();
 }
 

@@ -46,4 +46,4 @@ docker save -o wellassarobotic-ide-offline.tar wellassarobotic-ide-offline:local
 docker load -i wellassarobotic-ide-offline.tar
 ~~~
 
-The Docker image and desktop launcher are separate deliverables. The [private GitHub Actions workflow](../../../actions/workflows/offline-desktop.yml) builds installer artifacts only after the offline smoke test passes. The desktop installer requires Docker and the separately downloadable runtime image. Load the runtime archive before opening the installed desktop app. CI produces unsigned development builds.
+The Docker image and desktop launcher are separate deliverables. The [private GitHub Actions workflow](../../../actions/workflows/offline-desktop.yml) builds installer artifacts only after the offline smoke test passes. The desktop installer requires Docker and the separately downloadable runtime image. Load the runtime archive before opening the installed desktop app. CI produces a macOS universal development DMG with an ad-hoc signature. It is not Apple-notarized.
