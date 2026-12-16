@@ -1,0 +1,114 @@
+name: Offline macOS delivery
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/offline-delivery.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: wellassarobotic-offline-macos-0.1.0-${{ github.run_id }}
+  TESTED_REF: 83e7817f9525cfab33ef5424d6177f0d7245b581
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Confirm the earlier network-disabled ESP32-S3 test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expected=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49727650342" --jq .head_sha)
+          test "$expected" = "$TESTED_REF"
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/153185921826" \
+            --jq '.steps[] | select(.name == "Verify ESP32-S3 Blink without container networking") | .conclusion')
+          test "$result" = success
+      - name: Create the private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --draft --target "$TESTED_REF" \
+              --title 'WellassaRobotic IDE 0.1.0 · macOS offline development build' \
+              --notes 'Universal macOS DMG with an ad-hoc signature. Requires Docker Desktop and the runtime archive parts. Verify the runtime parts with shasum -a 256 -c runtime-SHA256SUMS, then run cat wellassa-runtime-amd64.tar.part-* | docker load. Runtime uses Linux amd64. First tested without network access in Actions run 49727650342.'
+          fi
+
+  macos:
+    needs: draft
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TESTED_REF }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and verify the universal DMG
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build:mac
+          hdiutil verify dist/*.dmg
+          (cd dist && shasum -a 256 ./*.dmg > macOS-SHA256SUMS)
+      - name: Attach verified DMG to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$RELEASE_TAG" desktop/dist/*.dmg desktop/dist/macOS-SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  runtime:
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TESTED_REF }}
+          persist-credentials: false
+      - name: Free space on the hosted build runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h .
+      - name: Prepare upstream QEMU assets
+        run: |
+          bash desktop/prepare-qemu-from-image.sh
+          docker image prune --all --force
+      - name: Export compressed Docker image layers in release-sized parts
+        run: |
+          mkdir -p release-files
+          docker buildx create --name wellassa-release --driver docker-container
+          docker buildx build --builder wellassa-release --platform linux/amd64 --target offline \
+            --file Dockerfile.standalone --tag wellassarobotic-ide-offline:local \
+            --output type=docker,dest=-,compression=gzip,compression-level=1,force-compression=true . \
+            | split -d -a 3 -b 1800m - release-files/wellassa-runtime-amd64.tar.part-
+          docker buildx rm wellassa-release
+          (cd release-files && sha256sum wellassa-runtime-amd64.tar.part-* > runtime-SHA256SUMS)
+      - name: Load and re-test the exact exported runtime offline
+        run: |
+          cat release-files/wellassa-runtime-amd64.tar.part-* | docker load
+          bash desktop/verify-offline.sh
+      - name: Attach the verified runtime parts to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$RELEASE_TAG" release-files/wellassa-runtime-amd64.tar.part-* \
+            release-files/runtime-SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
