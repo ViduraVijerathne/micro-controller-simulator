@@ -1,3 +1,6 @@
+const { existsSync } = require('node:fs');
+const { join } = require('node:path');
+const { startStandalone } = require('./standalone.cjs');
 const { app, BrowserWindow, dialog, session } = require('electron');
 const { allowsRequest, startRuntime } = require('./runtime.cjs');
 
@@ -26,7 +29,10 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
-    starting = startRuntime();
+    const standalone = join(process.resourcesPath, 'standalone', 'manifest.json');
+    starting = existsSync(standalone)
+      ? startStandalone({ resources: process.resourcesPath, dataDir: app.getPath('userData') })
+      : startRuntime();
     runtime = await starting;
     starting = undefined;
     if (stopping) return;

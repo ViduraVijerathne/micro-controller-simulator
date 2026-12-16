@@ -1,0 +1,113 @@
+name: Apple Silicon standalone macOS
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/standalone-macos.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TAG: wellassa-standalone-macos-arm64-${{ github.run_id }}
+
+jobs:
+  guest:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare build tools and native ARM64 QEMU files
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pigz zstd e2fsprogs
+          bash desktop/prepare-qemu-from-image.sh arm64
+          docker image prune --all --force
+      - name: Build and test the ARM64 compiler and ESP32-S3 emulator offline
+        run: |
+          docker build --platform linux/arm64 --target offline --file Dockerfile.standalone \
+            --tag wellassarobotic-ide-offline:local .
+          bash desktop/verify-offline.sh
+          docker builder prune --all --force
+      - name: Make a bootable Linux ARM64 guest bundle
+        run: |
+          bash desktop/standalone/build-guest.sh guest-bundle
+          mkdir -p guest-transfer
+          split -d -a 3 -b 1800m guest-bundle/guest.img.gz guest-transfer/guest.img.gz.part-
+          mv guest-bundle/kernel guest-bundle/initrd guest-bundle/manifest.json guest-transfer/
+          (cd guest-transfer && sha256sum guest.img.gz.part-* kernel initrd manifest.json > guest-SHA256SUMS)
+      - name: Transfer the guest through a private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" --json isDraft --jq .isDraft | grep -qx true; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" \
+              --title 'WellassaRobotic IDE · Apple Silicon standalone' \
+              --notes 'Standalone development build for Apple Silicon. Download the DMG parts and SHA256SUMS after packaging.'
+          fi
+          gh release upload "$TAG" guest-transfer/* --clobber
+
+  standalone:
+    needs: guest
+    runs-on: macos-15
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the guest payload and bundle the signed VM launcher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p transfer desktop/standalone-resources
+          gh release download "$TAG" --dir transfer
+          (cd transfer && shasum -a 256 -c guest-SHA256SUMS)
+          cat transfer/guest.img.gz.part-* > desktop/standalone-resources/guest.img.gz
+          mv transfer/kernel transfer/initrd transfer/manifest.json desktop/standalone-resources/
+          rm transfer/guest.img.gz.part-*
+          curl -fLSs --retry 3 https://github.com/crc-org/vfkit/releases/download/v0.6.4/vfkit \
+            -o desktop/standalone-resources/vfkit
+          printf '%s\n' '0ed83fc8ca7aa708598835480dba1362406aa7cd1dab3b27464eb76327d9652d  desktop/standalone-resources/vfkit' | shasum -a 256 -c
+          curl -fLSs --retry 3 https://raw.githubusercontent.com/crc-org/vfkit/v0.6.4/LICENSE \
+            -o desktop/standalone-resources/vfkit-LICENSE
+          chmod 0755 desktop/standalone-resources/vfkit
+          codesign -d --entitlements :- desktop/standalone-resources/vfkit 2>&1 \
+            | grep -q com.apple.security.virtualization
+      - name: Build and verify the standalone application and disk image
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npx --no-install electron-builder --dir --mac --arm64 --publish never --config standalone/electron-builder.cjs
+          app='dist-standalone/mac-arm64/WellassaRobotic IDE.app'
+          test -f "$app/Contents/Resources/standalone/guest.img.gz"
+          codesign -d --entitlements :- "$app/Contents/Resources/standalone/vfkit" 2>&1 \
+            | grep -q com.apple.security.virtualization
+          codesign --verify --deep --strict "$app"
+          rm -rf standalone-resources
+          hdiutil create -fs HFS+ -volname 'WellassaRobotic IDE' -srcfolder "$app" \
+            -format UDRO "$RUNNER_TEMP/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg"
+          hdiutil verify "$RUNNER_TEMP/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg"
+      - name: Upload installer parts with checksums to the private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p delivery
+          split -d -a 3 -b 1800m "$RUNNER_TEMP/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg" \
+            delivery/WellassaRobotic-IDE-Standalone-AppleSilicon.dmg.part-
+          (cd delivery && shasum -a 256 *.part-* > standalone-SHA256SUMS)
+          gh release upload "$TAG" delivery/* --clobber
+          gh release edit "$TAG" --notes 'Standalone Apple Silicon development build. Download every WellassaRobotic-IDE-Standalone-AppleSilicon.dmg.part-* file and standalone-SHA256SUMS. Verify with shasum -a 256 -c standalone-SHA256SUMS, then concatenate the numbered parts in order to obtain the DMG. Requires macOS 13 or later. Docker Desktop is unnecessary.'
