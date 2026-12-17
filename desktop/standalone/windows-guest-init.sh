@@ -15,6 +15,12 @@ ip link set eth0 up
 ip address add 10.0.2.15/24 dev eth0
 # No default route or DNS; QEMU restrict=on also blocks egress.
 source /opt/wellassa/runtime-env.sh
+# A direct kernel boot does not get Docker's HOME=/root environment.
+# Arduino CLI otherwise resolves its offline toolchain to /.arduino15.
+export HOME=/root USER=root LOGNAME=root
+export ARDUINO_DIRECTORIES_DATA=/root/.arduino15
+export ARDUINO_DIRECTORIES_USER=/root/Arduino
+test -d "$ARDUINO_DIRECTORIES_DATA/packages/arduino/hardware/avr"
 cd /app
 shutdown_guest() {
     trap - TERM INT
