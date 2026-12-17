@@ -39,8 +39,6 @@ jobs:
     timeout-minutes: 75
     permissions:
       contents: write
-    outputs:
-      guest_tag: ${{ steps.reuse.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,18 +54,18 @@ jobs:
         run: |
           set -euo pipefail
           candidate="$REQUESTED_GUEST"
-          if [ -z "$candidate" ] && [ "$GITHUB_EVENT_NAME" = push ] && git diff --quiet "$OLD_SHA" HEAD -- . ':!.github/workflows/standalone-windows.yml'; then
+          if [ -z "$candidate" ] && [ "$GITHUB_EVENT_NAME" = push ] && git diff --quiet "$OLD_SHA" HEAD -- . ':!.github/workflows/standalone-windows.yml' ':!desktop/standalone/windows-guest-init.sh'; then
             candidate="$OLD_TAG"
           fi
           if [ -n "$candidate" ]; then
             test "$(gh release view "$candidate" --json isDraft --jq .isDraft)" = true
             gh release view "$candidate" --json assets --jq '.assets[].name' | grep -qx guest-SHA256SUMS
-            echo "tag=$candidate" >> "$GITHUB_OUTPUT"
+            echo "source=$candidate" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "source=" >> "$GITHUB_OUTPUT"
           fi
       - name: Prepare Linux build dependencies and ESP32 emulator
-        if: steps.reuse.outputs.tag == env.TAG
+        if: steps.reuse.outputs.source == ''
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           sudo apt-get update -qq
@@ -75,22 +73,49 @@ jobs:
           bash desktop/prepare-qemu-from-image.sh amd64
           docker image prune --all --force
       - name: Build and verify the amd64 compiler and ESP32-S3 emulator without networking
-        if: steps.reuse.outputs.tag == env.TAG
+        if: steps.reuse.outputs.source == ''
         run: |
           docker build --platform linux/amd64 --target offline --file Dockerfile.standalone \
             --tag wellassarobotic-ide-offline:local .
           bash desktop/verify-offline.sh
           docker builder prune --all --force
       - name: Build bootable Windows guest image
-        if: steps.reuse.outputs.tag == env.TAG
+        if: steps.reuse.outputs.source == ''
         run: |
           bash desktop/standalone/build-windows-guest.sh guest-bundle
           mkdir -p guest-transfer
           split -d -a 3 -b 1800m guest-bundle/guest.img.gz guest-transfer/guest.img.gz.part-
           mv guest-bundle/kernel guest-bundle/initrd guest-bundle/manifest.json guest-transfer/
           (cd guest-transfer && sha256sum guest.img.gz.part-* kernel initrd manifest.json > guest-SHA256SUMS)
+      - name: Patch the verified guest boot environment
+        if: steps.reuse.outputs.source != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_TAG: ${{ steps.reuse.outputs.source }}
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pigz e2fsprogs
+          mkdir -p guest-transfer
+          gh release download "$SOURCE_TAG" --dir guest-transfer --pattern "guest.img.gz.part-*" --pattern kernel --pattern initrd --pattern manifest.json --pattern guest-SHA256SUMS
+          (cd guest-transfer && sha256sum -c guest-SHA256SUMS)
+          cat guest-transfer/guest.img.gz.part-* | pigz -dc | dd of=guest.img bs=4M iflag=fullblock conv=sparse status=progress
+          rm guest-transfer/guest.img.gz.part-* guest-transfer/guest-SHA256SUMS
+          mount_dir=$(mktemp -d)
+          sudo mount -o loop guest.img "$mount_dir"
+          trap 'sudo umount "$mount_dir" || true; rmdir "$mount_dir" || true' EXIT
+          sudo install -m 0755 desktop/standalone/windows-guest-init.sh "$mount_dir/opt/wellassa/guest-init"
+          sudo test -d "$mount_dir/root/.arduino15/packages/arduino/hardware/avr"
+          sudo test -s "$mount_dir/root/.arduino15/package_index.json"
+          sudo test -s "$mount_dir/root/.arduino15/library_index.json"
+          sudo umount "$mount_dir"
+          rmdir "$mount_dir"
+          trap - EXIT
+          pigz -1 -c guest.img | split -d -a 3 -b 1800m - guest-transfer/guest.img.gz.part-
+          rm guest.img
+          (cd guest-transfer && sha256sum guest.img.gz.part-* kernel initrd manifest.json > guest-SHA256SUMS)
       - name: Transfer guest through private draft
-        if: steps.reuse.outputs.tag == env.TAG
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -149,12 +174,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          GUEST_TAG: ${{ needs.guest.outputs.guest_tag }}
         run: |
           set -euo pipefail
           mkdir -p transfer
-          test "$(gh release view "$GUEST_TAG" --json isDraft --jq .isDraft)" = true
-          gh release download "$GUEST_TAG" --dir transfer --pattern "guest.img.gz.part-*" \
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          gh release download "$TAG" --dir transfer --pattern "guest.img.gz.part-*" \
             --pattern kernel --pattern initrd --pattern manifest.json --pattern guest-SHA256SUMS
           (cd transfer && sha256sum -c guest-SHA256SUMS)
           cat transfer/guest.img.gz.part-* > desktop/windows-standalone-resources/guest.img.gz
